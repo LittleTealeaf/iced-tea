@@ -27,5 +27,5 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build & Deploy Docs
         id: deployment
-        uses: LittleTealeaf/github-actions/cargo-doc-pages@18ab758355cd975760e8a19c4b519a1743aa5b75  # v1.0.0
+        uses: LittleTealeaf/github-actions/cargo-doc-pages@350dcdcaab33a65d134413624b870867ebf13979  # v1.1.0
 
