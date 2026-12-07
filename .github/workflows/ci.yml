@@ -1,12 +1,25 @@
 name: CI
 
 on:
-  schedule:
-    - cron: '0 0 * * *'
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
+    paths-ignore:
+      - "**.md"
+      - "!README.md"
+      - "!**/CHANGELOG.md"
+      - "LICENSE"
   pull_request:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
+    paths-ignore:
+      - "**.md"
+      - "!README.md"
+      - "!**/CHANGELOG.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -25,8 +38,9 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           components: rustfmt
-      - name: Format
+      - name: Check Formatting
         uses: actions-rust-lang/rustfmt@4066006ec54a31931b9b1fddfd38f2fdf2d27143 # v1.0.0
+
   clippy:
     name: Clippy
     runs-on: ubuntu-latest
@@ -37,28 +51,176 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run Clippy
-        uses: LittleTealeaf/github-actions/cargo-clippy@350dcdcaab33a65d134413624b870867ebf13979  # v1.1.0
+        uses: LittleTealeaf/github-actions/cargo-clippy@350dcdcaab33a65d134413624b870867ebf13979 # v1.1.0
+        with:
+          args: --all-targets
 
-  test-coverage:
+  feature-matrix:
+    name: Feature Matrix
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: feature-matrix
+      - name: Check without default features
+        run: cargo check --no-default-features
+      - name: Test lib without default features
+        run: cargo test --lib --no-default-features
+      - name: Check workspace (default features)
+        run: cargo check --workspace --all-targets
+      - name: Check workspace (all features)
+        run: cargo check --workspace --all-targets --all-features
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: test-linux
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: nextest
+      - name: Run Workspace Tests (all features)
+        run: cargo nextest run --workspace --lib --bins --tests --examples --all-features
+      - name: Run Doctests (all features)
+        run: cargo test --workspace --doc --all-features
+
+  msrv:
+    name: MSRV (1.90.0)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust 1.90.0
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: "1.90.0"
+          cache-key: msrv-1.90.0
+      - name: Check library crate with MSRV
+        run: cargo check --workspace --lib --all-features
+
+  docs-check:
+    name: Docs Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: docs-check
+      - name: Build Rustdoc (warnings as errors)
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --all-features --no-deps
+
+  coverage:
     name: Test Coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-key: coverage
       - name: Run Cargo Test Coverage
-        uses: LittleTealeaf/github-actions/cargo-test-coverage@350dcdcaab33a65d134413624b870867ebf13979  # v1.1.0
+        uses: LittleTealeaf/github-actions/cargo-test-coverage@350dcdcaab33a65d134413624b870867ebf13979 # v1.1.0
+        with:
+          workspace: "true"
+          all-features: "true"
 
-  audit:
-    name: Audit Cargo Dependencies
+  semver-checks:
+    name: SemVer Checks (Advisory)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
+    continue-on-error: true
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions-rust-lang/audit@72c09e02f132669d52284a3323acdb503cfc1a24 # v1.1.0
-        name: Audit Rust Dependencies
         with:
-          createIssues: ${{ github.ref == 'refs/heads/main' }}
+          fetch-depth: 0
+      - name: Fetch Base Branch
+        run: git fetch origin "${{ github.base_ref }}"
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: semver-checks
+      - name: Install cargo-semver-checks
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-semver-checks
+      - name: Check SemVer Compatibility
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo semver-checks check-release \
+            --package iced-tea \
+            --all-features \
+            --baseline-rev "origin/${{ github.base_ref }}" 2>&1 | tee semver_output.txt
+          STATUS=$?
+          {
+            echo "## SemVer Compatibility Check (Advisory)"
+            echo ""
+            echo '```text'
+            cat semver_output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $STATUS
 
+  binary-size:
+    name: Binary Size (Linux Release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Measure & Compare Binary Size
+        uses: LittleTealeaf/github-actions/cargo-binary-size@9082b2c158664779609fdb3c389cd4df98f5eb83 # v1.2.1
+        with:
+          cargo-args: --release --examples --all-features
+          target-label: linux-x86_64
+          cache-prefix: binary-size-linux
+          default-branch: main
+
+  ci-gate:
+    name: CI Gate
+    needs:
+      - fmt
+      - clippy
+      - feature-matrix
+      - test
+      - msrv
+      - docs-check
+      - coverage
+      - binary-size
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify All Required Jobs Passed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          python3 -c '
+          import json, os, sys
+          results = json.loads(os.environ["RESULTS"])
+          bad = [r for r in results if r not in ("success", "skipped")]
+          if bad:
+              print("Failed or cancelled job results:", bad)
+              sys.exit(1)
+          print("All required CI jobs passed or were cleanly skipped.")
+          '

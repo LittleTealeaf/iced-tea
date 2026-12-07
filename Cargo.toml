@@ -2,9 +2,11 @@
 name = "iced-tea"
 version = "2.0.1"
 edition = "2024"
+rust-version = "1.90"
 authors = ["LittleTealeaf"]
 description = "Elm Architecture (TEA) extensions, effect combinators, and component traits for Iced"
 repository = "https://github.com/LittleTealeaf/iced-tea"
+documentation = "https://littletealeaf.github.io/iced-tea/"
 license = "MIT OR Apache-2.0"
 
 [workspace]
@@ -63,4 +65,4 @@ logger = ["dep:log"]
 
 [dev-dependencies]
 itertools = "0.15.0"
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }

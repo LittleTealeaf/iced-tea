@@ -45,6 +45,7 @@ pub trait App: Sized + 'static {
         let _ = error;
     }
 
+    /// Launches the Iced application runtime.
     fn run() -> iced::Result {
         let app = application(
             || {
@@ -291,7 +292,7 @@ mod tests {
         let mut app = MockApp::default();
         let _task = handle_update(&mut app, MockMsg::Increment);
         assert_eq!(app.counter, 1);
-        assert!(app.errors.is_empty());
+        assert_eq!(app.errors, Vec::<String>::new());
 
         let _task_err = handle_update(&mut app, MockMsg::Fail("explosion".to_owned()));
         assert_eq!(app.errors.len(), 1);
