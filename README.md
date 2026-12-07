@@ -2,7 +2,7 @@
 
 [![GitHub Tag](https://img.shields.io/github/v/tag/LittleTealeaf/iced-tea)](https://github.com/LittleTealeaf/iced-tea/tags)
 [![Documentation](https://img.shields.io/badge/docs-github_pages-blue.svg)](https://littletealeaf.github.io/iced-tea/iced_tea/)
-[![CI](https://github.com/LittleTealeaf/iced-tea/actions/workflows/rust.yml/badge.svg)](https://github.com/LittleTealeaf/iced-tea/actions/workflows/rust.yml)
+[![CI](https://github.com/LittleTealeaf/iced-tea/actions/workflows/ci.yml/badge.svg)](https://github.com/LittleTealeaf/iced-tea/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
 Elm Architecture (TEA) extensions, effect combinators, and component traits for [Iced](https://iced.rs/).
@@ -134,6 +134,28 @@ Alternatively, you can add it via `cargo add`:
 
 ```bash
 cargo add --git https://github.com/LittleTealeaf/iced-tea.git --tag v0.1.0 iced-tea
+```
+
+---
+
+## Examples
+
+The `examples/` directory includes runnable applications of increasing complexity that demonstrate each layer of `iced-tea` (and are tracked for release binary size in CI):
+
+| Example | Complexity | Highlights |
+| --- | --- | --- |
+| `counter` | Minimal | `App` trait (`boot`, `config`, `view`, `update`), `Signal::Done`, `Signal::done()`, `Signal::ok()` |
+| `async_fetcher` | Intermediate | Startup `Task`, `Signal::perform`, `Signal::future`, `Signal::delayed`, `batch`, `sequence`, `chain`, `merge`, `on_error`, `ignore_error`, `maybe_on_error`, `App::on_error` |
+| `nested_components` | Intermediate–Advanced | `Model`, `Component`, borrowed `Context<'a>`, `map_update`, `empty_update`, `render_into`, `view_into`, `HandleMessage<T>` |
+| `task_dashboard` | Full Showcase | Multi-component hierarchy, `From` message routing, async combinators, error recovery, and `App::config` theme switching |
+
+Run any example with:
+
+```bash
+cargo run --example counter
+cargo run --example async_fetcher
+cargo run --example nested_components
+cargo run --example task_dashboard
 ```
 
 ---
