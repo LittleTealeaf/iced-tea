@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/LittleTealeaf/iced-tea/compare/v2.0.1...v2.1.0) (2026-12-07)
+
+
+### Features
+
+* add examples, binary-size tracking, and modernized CI/CD pipeline ([#46](https://github.com/LittleTealeaf/iced-tea/issues/46)) ([b75a0c7](https://github.com/LittleTealeaf/iced-tea/commit/b75a0c766f46d4ddb32b1510f19194f5b63a22ef))
+
 ## [2.0.1](https://github.com/LittleTealeaf/iced-tea/compare/v2.0.0...v2.0.1) (2026-09-19)
 
 
