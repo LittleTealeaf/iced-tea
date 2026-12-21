@@ -43,6 +43,6 @@ jobs:
 
       - name: Build and Deploy Docs
         id: docs
-        uses: LittleTealeaf/github-actions/cargo-doc-pages@350dcdcaab33a65d134413624b870867ebf13979 # v1.1.0
+        uses: LittleTealeaf/github-actions/cargo-doc-pages@90865f655d35cc783d45a4283d09d915b929f976 # v1.6.1
         with:
           deploy: "true"
